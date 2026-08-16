@@ -21,7 +21,7 @@ from pikvm_mcp.client import ClientRegistry
 from pikvm_mcp.config import AppConfig, load_env_file_from_environment
 from pikvm_mcp.ipmi_client import IpmiClientRegistry
 from pikvm_mcp.supermicro_client import SupermicroClientRegistry
-from pikvm_mcp.tools import atx, hid, ipmi, msd, streamer, supermicro, supermicro_bridge
+from pikvm_mcp.tools import atx, hid, ipmi, msd, ocr, streamer, supermicro, supermicro_bridge
 
 # ---------------------------------------------------------------------------
 # Logging setup
@@ -286,6 +286,20 @@ async def pikvm_screenshot(target: str | None = None) -> dict[str, Any]:
         }
 
     fn = audited(recorder, _resolve_target_name)(_screenshot)
+    return await fn(client=_client_for(target), target=target)
+
+
+@mcp.tool()
+async def pikvm_ocr(target: str | None = None) -> dict[str, Any]:
+    """OCR the target's display and return layout-preserving text.
+
+    Captures a screenshot and runs Tesseract OCR, reconstructing a
+    monospaced grid that mirrors the console's width/height so column
+    spacing and line breaks are preserved.  Returns the text under ``text``
+    plus grid/resolution metadata.
+    """
+    recorder = _get_recorder()
+    fn = audited(recorder, _resolve_target_name)(ocr.ocr_screenshot)
     return await fn(client=_client_for(target), target=target)
 
 
